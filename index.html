@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holiday & Daily Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Julius+Sans+One&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f1e6;
+      --panel: #faf7f2;
+      --card: #fff9ef;
+      --line: #e2d6c8;
+      --text: #463d37;
+      --muted: #84766d;
+      --sage: #727d5b;
+      --terracotta: #b48e82;
+
+      /* Shade warna kategori sebelumnya */
+      --c-birthday: #3d6f8a;
+      --c-anniversary: #7fa7b5;
+      --c-school-holiday: #e37e6d;
+      --c-public-holiday: #f0ad8e;
+      --c-school-activity: #b58d67;
+      --c-doctor-appointment: #88a872;
+      --c-schedule: #d9a84e;
+      --c-daily-activity: #8e89bd;
+      --c-other: #9e938a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Albert Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 { font-family: "Julius Sans One", sans-serif; font-size: 1.18rem; letter-spacing: 0.08em; font-weight: 400; }
+    .sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      font-family: "Albert Sans", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover { background: #f2eae0; }
+    .btn-sage { background: var(--sage); color: #fff; border-color: var(--sage); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    .tabs {
+      display: flex; gap: 8px; background: var(--panel);
+      border: 1px solid var(--line); padding: 5px; border-radius: 13px; margin-bottom: 16px;
+    }
+    .tab {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      font-weight: 700; font-size: 0.88rem; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+    }
+    .tab.active { background: var(--sage); color: #fff; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+
+    input, select, textarea {
+      font-family: "Albert Sans", sans-serif; font-size: 0.88rem; color: var(--text);
+      background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 11px; width: 100%;
+    }
+
+    .picker-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--card); color: var(--text); font-size: 0.86rem; cursor: pointer;
+    }
+    .picker-btn.daily-date-chip {
+      width: auto;
+      padding: 7px 14px;
+      border-radius: 11px;
+      background: #fff9ef;
+      border: 1px solid #d9c8bb;
+      font-weight: 600;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(70,61,55,0.05);
+    }
+    .picker-btn.daily-date-chip:hover { background: #f5ece0; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 0.7rem;
+      font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #fff; text-transform: uppercase;
+    }
+    sup { font-size: 0.68em; line-height: 0; }
+
+    /* Daily */
+    .daily-top { display: grid; grid-template-columns: 345px minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .daily-top { grid-template-columns: 1fr; } }
+    .daily-left { background: #e3cbc4; border-radius: 15px; padding: 14px; }
+    .daily-month-title { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.65rem; color: #fff; text-align: center; margin-bottom: 8px; }
+    .wk-grid { display: grid; grid-template-columns: 36px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 0.74rem; text-align: center; }
+    .wk-head { color: #fff; font-weight: 700; padding: 3px 0; }
+    .wk-num { color: #745b55; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .wk-cell { padding: 6px 0; border-radius: 6px; background: rgba(255,249,239,0.78); cursor: pointer; font-weight: 700; }
+    .wk-cell.empty { background: transparent; cursor: default; }
+    .wk-cell.selected { outline: 2.5px solid var(--text); }
+    .bar-row { display: flex; justify-content: center; gap: 2px; margin-top: 2px; padding: 0 3px; }
+    .bar-seg { flex: 1; height: 4px; border-radius: 2px; }
+
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.75rem; cursor: pointer; background: rgba(255,249,239,0.88); padding: 5px 8px; border-radius: 8px; }
+    .legend-item.active { outline: 2px solid var(--text); }
+    .legend-swatch { width: 13px; height: 13px; border-radius: 4px; flex-shrink: 0; }
+
+    .sheet-table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+    .sheet-table th, .sheet-table td { border: 1px solid #efe6dc; padding: 8px 10px; font-size: 0.83rem; text-align: left; }
+    .sheet-table th { background: #f4ece1; font-size: 0.74rem; color: var(--muted); }
+    .sheet-row { cursor: pointer; }
+    .sheet-row:hover { background: #fdf8f1; }
+
+    .detail-card {
+      background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--sage);
+      border-radius: 12px; padding: 12px 15px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .meta { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+    /* Monthly */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-head { text-align: center; font-size: 0.76rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .cal-box { min-width: 0; min-height: 108px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 6px; overflow: hidden; cursor: pointer; }
+    .cal-box.empty { background: transparent; border-style: dashed; cursor: default; }
+    .cal-box.today { outline: 2px solid var(--sage); }
+    .cal-num { font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+    .cal-pill { font-size: 0.69rem; font-weight: 600; color: #fff; padding: 2px 6px; border-radius: 6px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Annual */
+    .annual-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .annual-layout { grid-template-columns: 1fr; } }
+    .annual-side { background: var(--terracotta); color: #fff; border-radius: 16px; padding: 16px; }
+    .annual-side h2 { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 2rem; text-align: center; line-height: 1.05; }
+    .annual-side .yr { text-align: center; font-size: 0.9rem; margin-bottom: 12px; opacity: 0.95; }
+    .annual-list { max-height: 620px; overflow-y: auto; font-size: 0.78rem; }
+    .annual-row {
+      display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: center;
+      padding: 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.22); cursor: pointer; border-radius: 6px;
+    }
+    .annual-row:hover { background: rgba(255,255,255,0.12); }
+    .annual-row span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+
+    .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 720px) { .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .mini-month { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; min-width: 0; overflow: hidden; }
+    .mini-doodle { position: absolute; right: 8px; top: 6px; width: 28px; height: 28px; pointer-events: none; }
+    .mini-title { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.22rem; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px dashed var(--line); }
+    .mini-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; font-size: 0.62rem; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 3px; }
+    .mini-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 0.68rem; text-align: center; }
+    .mini-d { padding: 6px 0; border-radius: 6px; background: #f6f0e6; cursor: pointer; font-weight: 700; color: var(--text); }
+    .mini-d.empty { background: transparent; cursor: default; }
+    .mini-d.colored { color: #fff; }
+    .mini-d.today { outline: 2px solid var(--text); }
+
+    /* Modal & Popover */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(70,61,55,0.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+
+    .time-manual { display: grid; grid-template-columns: 1fr 94px; gap: 6px; align-items: center; }
+    .time-manual input { text-align: center; font-variant-numeric: tabular-nums; }
+    .ampm-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; background: var(--card);
+      border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px;
+    }
+    .ampm-btn {
+      border: none; background: transparent; color: var(--muted); font-size: 0.76rem;
+      font-weight: 700; padding: 6px 0; border-radius: 8px; cursor: pointer;
+    }
+    .ampm-btn.active { background: var(--sage); color: #fff; }
+
+    .popover { position: fixed; z-index: 1150; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 30px rgba(70,61,55,0.16); padding: 12px; width: 276px; display: none; }
+    .popover.open { display: block; }
+    .pop-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 0.78rem; }
+    .pop-btn { border: none; background: #f5efe6; color: var(--text); border-radius: 7px; padding: 6px 0; cursor: pointer; font-weight: 600; }
+    .pop-btn.active { background: var(--terracotta); color: #fff; }
+
+    .hidden { display: none; }
+    .toast { position: fixed; bottom: 18px; right: 18px; background: var(--text); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 0.85rem; z-index: 1200; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>✿ Holiday & Daily Planner</h1>
+        <div class="sub" id="statusText">Menghubungkan ke Sheet "List"...</div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="loadData()">↻ Sync</button>
+        <button class="btn btn-sage" onclick="openModal()">+ Tambah Agenda</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('daily', this)">Daily</button>
+      <button class="tab" onclick="switchTab('monthly', this)">Monthly</button>
+      <button class="tab" onclick="switchTab('annual', this)">Annual</button>
+    </div>
+
+    <section id="tab-daily" class="card">
+      <div class="toolbar">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="shiftDailyMonth(-1)">‹ Bulan</button>
+          <button type="button" class="picker-btn daily-date-chip" id="dailyDateBtn" onclick="openDatePopover('dailyDate', this)">30 Dec 2026</button>
+          <input type="hidden" id="dailyDate" />
+          <button class="btn btn-sm" onclick="shiftDailyMonth(1)">Bulan ›</button>
+        </div>
+        <select id="dailyFilter" style="width:auto;" onchange="renderDaily()"></select>
+      </div>
+
+      <div class="daily-top">
+        <div class="daily-left">
+          <div class="daily-month-title" id="dailyMonthTitle">DECEMBER</div>
+          <div class="wk-grid" id="dailyCalendarGrid"></div>
+          <div class="legend-grid" id="dailyLegend"></div>
+        </div>
+        <div>
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th style="width:86px;">DATE</th>
+                <th style="width:86px;">END</th>
+                <th>EVENT</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div class="meta" style="font-weight:700; margin-bottom:8px;" id="dailyDetailHeading">Keterangan Event</div>
+        <div id="dailyDetailList"></div>
+      </div>
+    </section>
+
+    <section id="tab-monthly" class="card hidden">
+      <div class="toolbar">
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" onclick="changeMonth(-1)">‹ Prev</button>
+          <button class="btn btn-sm" onclick="goTodayMonth()">Hari Ini</button>
+          <button class="btn btn-sm" onclick="changeMonth(1)">Next ›</button>
+        </div>
+        <strong id="monthLabel" style="font-family:'Julius Sans One',sans-serif; letter-spacing:0.06em;"></strong>
+        <select id="monthFilter" style="width:auto;" onchange="renderMonthly()"></select>
+      </div>
+      <div class="cal-grid" id="calHead"></div>
+      <div class="cal-grid" id="calBody"></div>
+    </section>
+
+    <section id="tab-annual" class="card hidden">
+      <div class="toolbar">
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" onclick="changeYear(-1)">‹ Tahun Lalu</button>
+          <button class="btn btn-sm" onclick="changeYear(1)">Tahun Depan ›</button>
+        </div>
+        <select id="annualFilter" style="width:auto;" onchange="renderAnnual()"></select>
+      </div>
+      <div class="annual-layout">
+        <aside class="annual-side">
+          <h2>Annual</h2>
+          <div class="yr" id="annualYearLabel">2026</div>
+          <div class="annual-list" id="annualEventList"></div>
+        </aside>
+        <div class="mini-grid" id="miniGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="toolbar" style="margin-bottom:10px;">
+        <strong id="modalTitle">Tambah Agenda</strong>
+        <button class="btn btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <form id="agendaForm" onsubmit="saveAgenda(event)">
+        <input type="hidden" id="editRowIndex" />
+        <div class="field">
+          <label>Category</label>
+          <select id="fCategory"></select>
+        </div>
+        <div class="field">
+          <label>Event / Name</label>
+          <input type="text" id="fEventName" placeholder="Nama atau judul agenda" />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Date Start</label>
+            <button type="button" class="picker-btn" id="fDateStartBtn" onclick="openDatePopover('fDateStart', this)">Pilih tanggal</button>
+            <input type="hidden" id="fDateStart" required />
+          </div>
+          <div class="field">
+            <label>Date End</label>
+            <button type="button" class="picker-btn" id="fDateEndBtn" onclick="openDatePopover('fDateEnd', this)">Opsional</button>
+            <input type="hidden" id="fDateEnd" />
+          </div>
+          <div class="field">
+            <label>Start Time (ketik 0500 → 05.00)</label>
+            <div class="time-manual">
+              <input type="text" id="stClock" placeholder="05.00" maxlength="5" onblur="formatClockInput(this)" />
+              <div class="ampm-toggle" data-target="stAmpm">
+                <button type="button" class="ampm-btn active" onclick="setAmpm('stAmpm','AM',this)">AM</button>
+                <button type="button" class="ampm-btn" onclick="setAmpm('stAmpm','PM',this)">PM</button>
+              </div>
+              <input type="hidden" id="stAmpm" value="AM" />
+            </div>
+          </div>
+          <div class="field">
+            <label>End Time (ketik 0500 → 05.00)</label>
+            <div class="time-manual">
+              <input type="text" id="etClock" placeholder="05.00" maxlength="5" onblur="formatClockInput(this)" />
+              <div class="ampm-toggle" data-target="etAmpm">
+                <button type="button" class="ampm-btn active" onclick="setAmpm('etAmpm','AM',this)">AM</button>
+                <button type="button" class="ampm-btn" onclick="setAmpm('etAmpm','PM',this)">PM</button>
+              </div>
+              <input type="hidden" id="etAmpm" value="AM" />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Daily Priorities</label>
+          <textarea id="fPriorities" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label>My To-Do List</label>
+          <textarea id="fTodos" rows="2"></textarea>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Water Intake</label>
+            <select id="fWater">
+              <option value="">— Pilih Awan —</option>
+              <option value="☁">☁ (1)</option>
+              <option value="☁☁">☁☁ (2)</option>
+              <option value="☁☁☁">☁☁☁ (3)</option>
+              <option value="☁☁☁☁">☁☁☁☁ (4)</option>
+              <option value="☁☁☁☁☁">☁☁☁☁☁ (5)</option>
+              <option value="☁☁☁☁☁☁">☁☁☁☁☁☁ (6)</option>
+              <option value="☁☁☁☁☁☁☁">☁☁☁☁☁☁☁ (7+)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Note</label>
+            <input type="text" id="fNote" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="submit" class="btn btn-sage" id="saveBtn">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CUSTOM DATE POPOVER -->
+  <div class="popover" id="datePopover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <button type="button" class="btn btn-sm" onclick="shiftPopMonth(-1)">‹</button>
+      <strong id="popMonthLabel" style="font-size:0.84rem;"></strong>
+      <button type="button" class="btn btn-sm" onclick="shiftPopMonth(1)">›</button>
+    </div>
+    <div class="pop-grid" style="color:var(--muted); font-size:0.68rem; margin-bottom:4px;">
+      <span>M</span><span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span>
+    </div>
+    <div class="pop-grid" id="popGrid"></div>
+    <div style="display:flex; justify-content:space-between; margin-top:8px;">
+      <button type="button" class="btn btn-sm" onclick="clearPopDate()">Clear</button>
+      <button type="button" class="btn btn-sm btn-sage" onclick="setPopToday()">Today</button>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxuoCEM-8Vxncc7qpBO3GxOhTrITBMhpvaTHute19CwnY31ZaOtcbbSn8rPbYXJNIfFZg/exec";
+
+    const CATEGORIES = [
+      { key: "BIRTHDAY", label: "Birthday", color: "#3d6f8a" },
+      { key: "ANNIVERSARY", label: "Anniversary", color: "#7fa7b5" },
+      { key: "SCHOOL HOLIDAY", label: "School Holiday", color: "#e37e6d" },
+      { key: "PUBLIC HOLIDAY", label: "Public Holiday", color: "#f0ad8e" },
+      { key: "SCHOOL ACTIVITY", label: "School Activity", color: "#b58d67" },
+      { key: "DOCTOR APPOINTMENT", label: "Doctor Appointment", color: "#88a872" },
+      { key: "SCHEDULE", label: "Schedule", color: "#d9a84e" },
+      { key: "DAILY ACTIVITY", label: "Daily Activity", color: "#8e89bd" }
+    ];
+
+    const MONTHS_EN_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const MONTHS_EN = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+    const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const MINI_DOW = ["M","S","S","R","K","J","S"];
+
+    const MONTH_DOODLES = [
+      `<svg viewBox="0 0 32 32"><path d="M8 22c0-5 4-9 9-9 4 0 7 2 8 6 3 0 6 2 6 6s-3 6-6 6H15c-4 0-7-3-7-9z" fill="#7fa7b5"/></svg>`,
+      `<svg viewBox="0 0 32 32"><path d="M16 26s-9-5.8-9-12.2C7 10.5 9.6 8 12.6 8c1.8 0 3.4 1 3.4 2.3C16 9 17.6 8 19.4 8 22.4 8 25 10.5 25 13.8 25 20.2 16 26 16 26z" fill="#e37e6d"/></svg>`,
+      `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="#d9a84e"/><circle cx="16" cy="8" r="3.5" fill="#f0ad8e"/><circle cx="24" cy="16" r="3.5" fill="#f0ad8e"/><circle cx="16" cy="24" r="3.5" fill="#f0ad8e"/><circle cx="8" cy="16" r="3.5" fill="#f0ad8e"/></svg>`,
+      `<svg viewBox="0 0 32 32"><path d="M8 24c3-11 11-16 19-17-1 8-6 16-17 17z" fill="#88a872"/></svg>`,
+      `<svg viewBox="0 0 32 32"><path d="M16 5l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#d9a84e"/></svg>`,
+      `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" fill="#f0ad8e"/><path d="M16 4v4M16 24v4M4 16h4M24 16h4" stroke="#e37e6d" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      `<svg viewBox="0 0 32 32"><circle cx="12" cy="18" r="6" fill="#8e89bd"/><circle cx="21" cy="13" r="4" fill="#7fa7b5"/></svg>`,
+      `<svg viewBox="0 0 32 32"><path d="M7 18c4-7 14-7 18 0-4 7-14 7-18 0z" fill="#b58d67"/></svg>`,
+      `<svg viewBox="0 0 32 32"><rect x="8" y="13" width="16" height="12" rx="2" fill="#f0ad8e"/><path d="M16 13v12M8 18h16" stroke="#fff" stroke-width="1.8"/></svg>`,
+      `<svg viewBox="0 0 32 32"><path d="M16 6c5 0 9 4 9 9s-4 11-9 11-9-6-9-11 4-9 9-9z" fill="#e37e6d"/></svg>`,
+      `<svg viewBox="0 0 32 32"><path d="M16 5l2.2 5.8L24 13l-5.8 2.2L16 21l-2.2-5.8L8 13l5.8-2.2z" fill="#7fa7b5"/></svg>`,
+      `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="8" fill="#3d6f8a"/><circle cx="13" cy="14" r="1.5" fill="#fff"/><circle cx="19" cy="14" r="1.5" fill="#fff"/></svg>`
+    ];
+
+    let events = [];
+    const today = new Date();
+    let curMonth = today.getMonth();
+    let curYear = today.getFullYear();
+    let popTargetId = null, popMonth = today.getMonth(), popYear = today.getFullYear();
+
+    const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const normCat = (c) => (c || "").toString().trim().toUpperCase().replace(/\s+/g, " ");
+    const catMeta = (c) => CATEGORIES.find(x => x.key === normCat(c)) || { key: normCat(c) || "OTHER", label: c || "Other", color: "#9e938a" };
+    const isRecurring = (c) => ["BIRTHDAY", "ANNIVERSARY"].includes(normCat(c));
+
+    function setAmpm(hiddenId, val, btnEl) {
+      document.getElementById(hiddenId).value = val;
+      btnEl.parentElement.querySelectorAll(".ampm-btn").forEach(b => b.classList.toggle("active", b === btnEl));
+    }
+
+    function syncAmpmButtons(hiddenId, val) {
+      document.getElementById(hiddenId).value = val;
+      const box = document.querySelector(`.ampm-toggle[data-target="${hiddenId}"]`);
+      if (!box) return;
+      box.querySelectorAll(".ampm-btn").forEach(b => b.classList.toggle("active", b.textContent === val));
+    }
+
+    function ordinalParts(n) {
+      const mod100 = n % 100;
+      let suf = "th";
+      if (mod100 < 11 || mod100 > 13) {
+        const r = n % 10;
+        if (r === 1) suf = "st";
+        else if (r === 2) suf = "nd";
+        else if (r === 3) suf = "rd";
+      }
+      return { num: n, suf };
+    }
+
+    function formatDisplayHtml(ev, yearContext) {
+      const cat = normCat(ev.category);
+      const name = (ev.eventName || ev.note || "").trim();
+      const start = normalizeDate(ev.dateStart);
+      if (!start) return escapeHtml(name);
+      const origYear = Number(start.slice(0, 4));
+      const years = Math.max(1, yearContext - origYear);
+      const ord = ordinalParts(years);
+      if (cat === "BIRTHDAY") {
+        const cleanName = name.replace(/^\d+(st|nd|rd|th)\s+birthday\s*/i, "");
+        return `${ord.num}<sup>${ord.suf}</sup> Birthday ${escapeHtml(cleanName || name)}`;
+      }
+      if (cat === "ANNIVERSARY") {
+        const cleanName = name.replace(/^\d+(st|nd|rd|th)\s+anniversary\s*/i, "");
+        return `${ord.num}<sup>${ord.suf}</sup> Anniversary ${escapeHtml(cleanName || name)}`;
+      }
+      return escapeHtml(name);
+    }
+
+    function formatDisplayText(ev, yearContext) {
+      const cat = normCat(ev.category);
+      const name = (ev.eventName || ev.note || "").trim();
+      const start = normalizeDate(ev.dateStart);
+      if (!start) return name;
+      const origYear = Number(start.slice(0, 4));
+      const years = Math.max(1, yearContext - origYear);
+      const ord = ordinalParts(years);
+      if (cat === "BIRTHDAY") {
+        const cleanName = name.replace(/^\d+(st|nd|rd|th)\s+birthday\s*/i, "");
+        return `${ord.num}${ord.suf} Birthday ${cleanName || name}`;
+      }
+      if (cat === "ANNIVERSARY") {
+        const cleanName = name.replace(/^\d+(st|nd|rd|th)\s+anniversary\s*/i, "");
+        return `${ord.num}${ord.suf} Anniversary ${cleanName || name}`;
+      }
+      return name;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function normalizeDate(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m1) return `${m1[3]}-${m1[2].padStart(2,"0")}-${m1[1].padStart(2,"0")}`;
+      const monthsMap = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+      const m2 = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+      if (m2 && monthsMap[m2[2].toLowerCase()]) {
+        return `${m2[3]}-${String(monthsMap[m2[2].toLowerCase()]).padStart(2,"0")}-${m2[1].padStart(2,"0")}`;
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? "" : toIso(d);
+    }
+
+    function occurrencesInYear(ev, year) {
+      const start = normalizeDate(ev.dateStart);
+      if (!start) return [];
+      if (isRecurring(ev.category)) {
+        const iso = `${year}-${start.slice(5)}`;
+        return [{ dateStart: iso, dateEnd: iso, htmlTitle: formatDisplayHtml(ev, year), textTitle: formatDisplayText(ev, year) }];
+      }
+      const end = normalizeDate(ev.dateEnd) || start;
+      const sY = Number(start.slice(0, 4)), eY = Number(end.slice(0, 4));
+      if (year < sY || year > eY) return [];
+      return [{ dateStart: start, dateEnd: end, htmlTitle: formatDisplayHtml(ev, year), textTitle: formatDisplayText(ev, year) }];
+    }
+
+    function fmtShort(iso) {
+      if (!iso) return "";
+      const [,m,d] = iso.split("-");
+      return `${Number(d)} ${MONTHS_EN_SHORT[Number(m)-1]}`;
+    }
+
+    function formatClockInput(input) {
+      const raw = input.value.replace(/[^0-9]/g, "");
+      if (!raw) { input.value = ""; return; }
+      let hh = "00", mm = "00";
+      if (raw.length <= 2) hh = raw.padStart(2, "0");
+      else if (raw.length === 3) { hh = "0" + raw[0]; mm = raw.slice(1, 3); }
+      else { hh = raw.slice(0, 2); mm = raw.slice(2, 4); }
+      const hNum = Math.min(12, Math.max(1, Number(hh) || 12));
+      const mNum = Math.min(59, Math.max(0, Number(mm) || 0));
+      input.value = `${String(hNum).padStart(2,"0")}.${String(mNum).padStart(2,"0")}`;
+    }
+
+    function setManualClock(inputId, ampmId, val24) {
+      const inp = document.getElementById(inputId);
+      if (!val24) { inp.value = ""; syncAmpmButtons(ampmId, "AM"); return; }
+      const [hh, mm] = String(val24).split(":");
+      let hNum = Number(hh);
+      syncAmpmButtons(ampmId, hNum >= 12 ? "PM" : "AM");
+      hNum = hNum % 12 || 12;
+      inp.value = `${String(hNum).padStart(2,"0")}.${String(Number(mm||0)).padStart(2,"0")}`;
+    }
+
+    function readManualClockTo24(inputId, ampmId) {
+      formatClockInput(document.getElementById(inputId));
+      const v = document.getElementById(inputId).value;
+      if (!v) return "";
+      const [hStr, mStr] = v.split(".");
+      const ampm = document.getElementById(ampmId).value;
+      let hNum = Number(hStr) % 12;
+      if (ampm === "PM") hNum += 12;
+      return `${String(hNum).padStart(2,"0")}:${mStr}`;
+    }
+
+    function populateSelects() {
+      const opts = `<option value="ALL">Semua Kategori</option>` + CATEGORIES.map(c => `<option value="${c.key}">${c.label}</option>`).join("");
+      ["dailyFilter","monthFilter","annualFilter"].forEach(id => document.getElementById(id).innerHTML = opts);
+      document.getElementById("fCategory").innerHTML = CATEGORIES.map(c => `<option value="${c.key}">${c.key}</option>`).join("");
+    }
+
+    function updateDateButtons() {
+      const dIso = document.getElementById("dailyDate").value;
+      document.getElementById("dailyDateBtn").textContent = `${fmtShort(dIso)} ${dIso.slice(0,4)}`;
+      const sIso = document.getElementById("fDateStart").value;
+      document.getElementById("fDateStartBtn").textContent = sIso ? `${fmtShort(sIso)} ${sIso.slice(0,4)}` : "Pilih tanggal";
+      const eIso = document.getElementById("fDateEnd").value;
+      document.getElementById("fDateEndBtn").textContent = eIso ? `${fmtShort(eIso)} ${eIso.slice(0,4)}` : "Opsional";
+    }
+
+    function openDatePopover(targetId, btnEl) {
+      popTargetId = targetId;
+      const cur = document.getElementById(targetId).value || toIso(today);
+      const [y, m] = cur.split("-").map(Number);
+      popYear = y || today.getFullYear();
+      popMonth = (m || today.getMonth()+1) - 1;
+      renderPopover();
+      const pop = document.getElementById("datePopover");
+      const r = btnEl.getBoundingClientRect();
+      pop.style.left = Math.min(window.innerWidth - 292, Math.max(12, r.left)) + "px";
+      pop.style.top = Math.min(window.innerHeight - 280, r.bottom + 6) + "px";
+      pop.classList.add("open");
+    }
+
+    function shiftPopMonth(d) { popMonth += d; if (popMonth < 0) { popMonth = 11; popYear--; } if (popMonth > 11) { popMonth = 0; popYear++; } renderPopover(); }
+    function renderPopover() {
+      document.getElementById("popMonthLabel").textContent = `${MONTHS_EN_SHORT[popMonth]} ${popYear}`;
+      const first = new Date(popYear, popMonth, 1).getDay(), total = new Date(popYear, popMonth+1, 0).getDate();
+      const active = document.getElementById(popTargetId).value;
+      let html = "";
+      for (let i = 0; i < first; i++) html += `<span></span>`;
+      for (let d = 1; d <= total; d++) {
+        const iso = `${popYear}-${String(popMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        html += `<button type="button" class="pop-btn ${iso === active ? "active" : ""}" onclick="pickPopDate('${iso}')">${d}</button>`;
+      }
+      document.getElementById("popGrid").innerHTML = html;
+    }
+    function pickPopDate(iso) { document.getElementById(popTargetId).value = iso; updateDateButtons(); closePopover(); if (popTargetId === "dailyDate") syncDailyFromInput(); }
+    function clearPopDate() { if (popTargetId === "dailyDate") return; document.getElementById(popTargetId).value = ""; updateDateButtons(); closePopover(); }
+    function setPopToday() { pickPopDate(toIso(today)); }
+    function closePopover() { document.getElementById("datePopover").classList.remove("open"); }
+    document.addEventListener("click", (e) => {
+      const pop = document.getElementById("datePopover");
+      if (pop.classList.contains("open") && !pop.contains(e.target) && !e.target.closest(".picker-btn")) closePopover();
+    });
+
+    function getWeekNumber(d) {
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      return Math.ceil((((date - new Date(Date.UTC(date.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7);
+    }
+
+    function toast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3000); }
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["daily","monthly","annual"].forEach(t => document.getElementById("tab-"+t).classList.toggle("hidden", t !== name));
+      if (name === "daily") renderDaily();
+      if (name === "monthly") renderMonthly();
+      if (name === "annual") renderAnnual();
+    }
+
+    function openModal(ev = null) {
+      document.getElementById("editRowIndex").value = ev ? (ev.rowIndex || "") : "";
+      document.getElementById("modalTitle").textContent = ev ? `Edit Agenda (Baris ${ev.rowIndex || ""})` : "Tambah Agenda";
+      const catVal = normCat(ev?.category) || "DAILY ACTIVITY";
+      document.getElementById("fCategory").value = CATEGORIES.some(x => x.key === catVal) ? catVal : "DAILY ACTIVITY";
+      document.getElementById("fEventName").value = ev?.eventName || "";
+      document.getElementById("fDateStart").value = normalizeDate(ev?.dateStart) || document.getElementById("dailyDate").value;
+      document.getElementById("fDateEnd").value = normalizeDate(ev?.dateEnd) || "";
+      setManualClock("stClock", "stAmpm", ev?.startTime || "");
+      setManualClock("etClock", "etAmpm", ev?.endTime || "");
+      document.getElementById("fPriorities").value = ev?.priorities || "";
+      document.getElementById("fTodos").value = ev?.todos || "";
+      document.getElementById("fWater").value = ev?.waterIntake || "";
+      document.getElementById("fNote").value = ev?.note || "";
+      updateDateButtons();
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+    function editByIndex(idx) { if (events[idx]) openModal(events[idx]); }
+
+    async function loadData() {
+      document.getElementById("statusText").textContent = "Memuat data...";
+      try {
+        const res = await fetch(`${API_URL}?action=list`);
+        const json = await res.json();
+        if (json.status === "ok") {
+          events = (json.data || []).map(ev => ({ ...ev, dateStart: normalizeDate(ev.dateStart), dateEnd: normalizeDate(ev.dateEnd) }));
+          document.getElementById("statusText").textContent = `Terhubung • ${events.length} agenda`;
+          renderDaily(); renderMonthly(); renderAnnual();
+        }
+      } catch (e) { document.getElementById("statusText").textContent = "Gagal sync: " + e.message; }
+    }
+
+    async function saveAgenda(e) {
+      e.preventDefault();
+      const btn = document.getElementById("saveBtn"); btn.disabled = true; btn.textContent = "Menyimpan...";
+      const splitList = (v) => v.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+      const editRow = document.getElementById("editRowIndex").value;
+      const payload = {
+        action: editRow ? "update" : "create",
+        rowIndex: editRow ? Number(editRow) : undefined,
+        category: document.getElementById("fCategory").value,
+        eventName: document.getElementById("fEventName").value,
+        dateStart: document.getElementById("fDateStart").value,
+        dateEnd: document.getElementById("fDateEnd").value,
+        startTime: readManualClockTo24("stClock", "stAmpm"),
+        endTime: readManualClockTo24("etClock", "etAmpm"),
+        priorities: splitList(document.getElementById("fPriorities").value),
+        todos: splitList(document.getElementById("fTodos").value),
+        waterIntake: document.getElementById("fWater").value,
+        note: document.getElementById("fNote").value
+      };
+      try {
+        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const json = await res.json();
+        toast(json.message || "Tersimpan!");
+        closeModal();
+        await loadData();
+      } catch (err) { toast("Error: " + err.message); }
+      finally { btn.disabled = false; btn.textContent = "Simpan"; }
+    }
+
+    function syncDailyFromInput() {
+      const d = new Date(document.getElementById("dailyDate").value + "T00:00:00");
+      if (!isNaN(d.getTime())) { curMonth = d.getMonth(); curYear = d.getFullYear(); }
+      updateDateButtons(); renderDaily();
+    }
+    function shiftDailyMonth(delta) {
+      curMonth += delta; if (curMonth < 0) { curMonth = 11; curYear--; } if (curMonth > 11) { curMonth = 0; curYear++; }
+      document.getElementById("dailyDate").value = `${curYear}-${String(curMonth+1).padStart(2,"0")}-01`;
+      updateDateButtons(); renderDaily();
+    }
+
+    function renderDaily() {
+      const selectedIso = document.getElementById("dailyDate").value;
+      const filter = document.getElementById("dailyFilter").value;
+      const dObj = new Date(selectedIso + "T00:00:00");
+      const m = isNaN(dObj.getTime()) ? curMonth : dObj.getMonth();
+      const y = isNaN(dObj.getTime()) ? curYear : dObj.getFullYear();
+
+      document.getElementById("dailyMonthTitle").textContent = MONTHS_EN[m];
+      const firstDow = new Date(y, m, 1).getDay(), totalDays = new Date(y, m+1, 0).getDate();
+      let gridHtml = `<div class="wk-head"></div>` + DAYS.map(d => `<div class="wk-head">${d}</div>`).join("");
+      let day = 1;
+      for (let row = 0; row < 6 && day <= totalDays; row++) {
+        gridHtml += `<div class="wk-num">W${getWeekNumber(new Date(y, m, Math.min(day, totalDays)))}</div>`;
+        for (let col = 0; col < 7; col++) {
+          if ((row === 0 && col < firstDow) || day > totalDays) gridHtml += `<div class="wk-cell empty"></div>`;
+          else {
+            const iso = `${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+            const dayEv = events.filter(ev => occurrencesInYear(ev, y).some(o => iso >= o.dateStart && o.dateEnd >= iso) && (filter === "ALL" || normCat(ev.category) === filter));
+            const bars = dayEv.slice(0,4).map(ev => `<span class="bar-seg" style="background:${catMeta(ev.category).color}"></span>`).join("");
+            gridHtml += `<div class="wk-cell ${iso===selectedIso?"selected":""}" onclick="selectDailyDate('${iso}')">${day}<div class="bar-row">${bars}</div></div>`;
+            day++;
+          }
+        }
+      }
+      document.getElementById("dailyCalendarGrid").innerHTML = gridHtml;
+
+      document.getElementById("dailyLegend").innerHTML = CATEGORIES.map(c => `
+        <div class="legend-item ${filter===c.key?"active":""}" onclick="setDailyFilter('${c.key}')">
+          <span class="legend-swatch" style="background:${c.color}"></span><span>${c.label}</span>
+        </div>
+      `).join("");
+
+      const prefix = `${y}-${String(m+1).padStart(2,"0")}`;
+      const monthRows = [];
+      events.forEach((ev, idx) => {
+        if (filter !== "ALL" && normCat(ev.category) !== filter) return;
+        occurrencesInYear(ev, y).forEach(occ => {
+          if (occ.dateStart.startsWith(prefix)) monthRows.push({ ev, idx, occ });
+        });
+      });
+      monthRows.sort((a,b) => a.occ.dateStart.localeCompare(b.occ.dateStart));
+
+      document.getElementById("dailyTableBody").innerHTML = monthRows.length
+        ? monthRows.map(({ ev, occ }) => {
+            const meta = catMeta(ev.category);
+            return `<tr class="sheet-row" onclick="selectDailyDate('${occ.dateStart}')"><td>${fmtShort(occ.dateStart)}</td><td>${!isRecurring(ev.category)&&occ.dateEnd!==occ.dateStart?fmtShort(occ.dateEnd):""}</td><td><span class="badge" style="background:${meta.color};margin-right:6px;">${meta.label}</span><strong>${occ.htmlTitle}</strong></td></tr>`;
+          }).join("")
+        : `<tr><td colspan="3" style="color:var(--muted);">Belum ada event pada bulan ini.</td></tr>`;
+
+      const dayItems = events
+        .map((ev, idx) => ({ ev, idx, occ: occurrencesInYear(ev, y).find(o => selectedIso >= o.dateStart && selectedIso <= o.dateEnd) }))
+        .filter(x => x.occ && (filter === "ALL" || normCat(x.ev.category) === filter));
+
+      document.getElementById("dailyDetailHeading").textContent = `Keterangan Event — ${fmtShort(selectedIso)} ${y}`;
+      document.getElementById("dailyDetailList").innerHTML = dayItems.length
+        ? dayItems.map(({ ev, idx, occ }) => {
+            const meta = catMeta(ev.category);
+            const timeLine = (ev.startTime || ev.endTime) ? `<div class="meta">🕒 ${(ev.startTime||"—").replace(":",".")} – ${(ev.endTime||"—").replace(":",".")}</div>` : "";
+            return `<div class="detail-card" style="border-left-color:${meta.color}"><div><span class="badge" style="background:${meta.color}">${meta.label}</span><div style="font-weight:700;margin-top:4px;">${occ.htmlTitle}</div>${timeLine}${ev.priorities?`<div class="meta">✦ Priorities: ${escapeHtml(ev.priorities)}</div>`:""}${ev.todos?`<div class="meta">☑ To-Do: ${escapeHtml(ev.todos)}</div>`:""}${ev.waterIntake?`<div class="meta">Water: ${escapeHtml(ev.waterIntake)}</div>`:""}${ev.note?`<div class="meta">✎ Note: ${escapeHtml(ev.note)}</div>`:""}</div><button class="btn btn-sm" onclick="editByIndex(${idx})">Edit</button></div>`;
+          }).join("")
+        : `<div class="meta">Tidak ada keterangan event pada tanggal ini.</div>`;
+    }
+
+    function selectDailyDate(iso) { document.getElementById("dailyDate").value = iso; updateDateButtons(); renderDaily(); }
+    function setDailyFilter(key) { const s = document.getElementById("dailyFilter"); s.value = s.value === key ? "ALL" : key; renderDaily(); }
+    function changeMonth(d) { curMonth += d; if (curMonth < 0) { curMonth = 11; curYear--; } if (curMonth > 11) { curMonth = 0; curYear++; } renderMonthly(); }
+    function goTodayMonth() { curMonth = today.getMonth(); curYear = today.getFullYear(); renderMonthly(); }
+
+    function renderMonthly() {
+      const filter = document.getElementById("monthFilter").value;
+      document.getElementById("monthLabel").textContent = `${MONTHS_EN[curMonth]} ${curYear}`;
+      document.getElementById("calHead").innerHTML = DAYS.map(d => `<div class="cal-head">${d}</div>`).join("");
+      const first = new Date(curYear, curMonth, 1).getDay(), total = new Date(curYear, curMonth+1, 0).getDate(), todayIso = toIso(today);
+      let html = "";
+      for (let i = 0; i < first; i++) html += `<div class="cal-box empty"></div>`;
+      for (let d = 1; d <= total; d++) {
+        const iso = `${curYear}-${String(curMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        const dayItems = events
+          .map(ev => ({ ev, occ: occurrencesInYear(ev, curYear).find(o => iso >= o.dateStart && iso <= o.dateEnd) }))
+          .filter(x => x.occ && (filter === "ALL" || normCat(x.ev.category) === filter));
+        const pills = dayItems.slice(0,3).map(({ ev, occ }) => `<div class="cal-pill" style="background:${catMeta(ev.category).color}">${occ.htmlTitle}</div>`).join("");
+        const more = dayItems.length > 3 ? `<div class="meta" style="font-size:0.68rem;">+${dayItems.length-3} lagi</div>` : "";
+        html += `<div class="cal-box ${iso===todayIso?"today":""}" onclick="gotoDaily('${iso}')"><div class="cal-num">${d}</div>${pills}${more}</div>`;
+      }
+      document.getElementById("calBody").innerHTML = html;
+    }
+
+    function changeYear(d) { curYear += d; renderAnnual(); }
+    function renderAnnual() {
+      const filter = document.getElementById("annualFilter").value;
+      document.getElementById("annualYearLabel").textContent = curYear;
+      const yearOccs = [];
+      events.forEach(ev => {
+        if (filter !== "ALL" && normCat(ev.category) !== filter) return;
+        occurrencesInYear(ev, curYear).forEach(occ => yearOccs.push({ ev, occ }));
+      });
+      yearOccs.sort((a,b) => a.occ.dateStart.localeCompare(b.occ.dateStart));
+
+      document.getElementById("annualEventList").innerHTML = yearOccs.length
+        ? yearOccs.map(({ occ }) => `<div class="annual-row" onclick="gotoDaily('${occ.dateStart}')"><span>${fmtShort(occ.dateStart)}</span><span title="${occ.textTitle}">${occ.htmlTitle}</span></div>`).join("")
+        : `<div style="opacity:0.9;text-align:center;padding:12px;">Belum ada agenda.</div>`;
+
+      const todayIso = toIso(today);
+      let miniHtml = "";
+      for (let m = 0; m < 12; m++) {
+        const first = (new Date(curYear, m, 1).getDay() + 6) % 7, total = new Date(curYear, m+1, 0).getDate();
+        let cells = "";
+        for (let i = 0; i < first; i++) cells += `<div class="mini-d empty"></div>`;
+        for (let d = 1; d <= total; d++) {
+          const iso = `${curYear}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+          const hits = yearOccs.filter(x => iso >= x.occ.dateStart && iso <= x.occ.dateEnd);
+          const bgStyle = hits.length ? `style="background:${catMeta(hits[0].ev.category).color}"` : "";
+          const cls = `${hits.length ? "colored" : ""} ${iso===todayIso ? "today" : ""}`.trim();
+          cells += `<div class="mini-d ${cls}" ${bgStyle} title="${hits.map(x=>x.occ.textTitle).join(" | ")}" onclick="gotoDaily('${iso}')">${d}</div>`;
+        }
+        miniHtml += `<div class="mini-month"><div class="mini-doodle">${MONTH_DOODLES[m]}</div><div class="mini-title">${MONTHS_EN_SHORT[m]}</div><div class="mini-dow">${MINI_DOW.map(x=>`<span>${x}</span>`).join("")}</div><div class="mini-days">${cells}</div></div>`;
+      }
+      document.getElementById("miniGrid").innerHTML = miniHtml;
+    }
+
+    function gotoDaily(iso) { document.getElementById("dailyDate").value = iso; syncDailyFromInput(); switchTab("daily", document.querySelectorAll(".tab")[0]); }
+
+    populateSelects();
+    document.getElementById("dailyDate").value = toIso(today);
+    updateDateButtons();
+    loadData();
+  </script>
+</body>
+</html>

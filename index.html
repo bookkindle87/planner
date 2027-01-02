@@ -286,7 +286,7 @@
       <div class="toolbar">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="shiftDailyMonth(-1)">‹ Bulan</button>
-          <button type="button" class="picker-btn daily-date-chip" id="dailyDateBtn" onclick="openDatePopover('dailyDate', this)">30 Dec 2026</button>
+          <button type="button" class="picker-btn daily-date-chip" id="dailyDateBtn" onclick="openDatePopover('dailyDate', this)">2 Jan 2027</button>
           <input type="hidden" id="dailyDate" />
           <button class="btn btn-sm" onclick="shiftDailyMonth(1)">Bulan ›</button>
         </div>
@@ -295,7 +295,7 @@
 
       <div class="daily-top">
         <div class="daily-left">
-          <div class="daily-month-title" id="dailyMonthTitle">DECEMBER</div>
+          <div class="daily-month-title" id="dailyMonthTitle">JANUARY</div>
           <div class="wk-grid" id="dailyCalendarGrid"></div>
           <div class="legend-grid" id="dailyLegend"></div>
         </div>
@@ -344,7 +344,7 @@
       <div class="annual-layout">
         <aside class="annual-side">
           <h2>Annual</h2>
-          <div class="yr" id="annualYearLabel">2026</div>
+          <div class="yr" id="annualYearLabel">2027</div>
           <div class="annual-list" id="annualEventList"></div>
         </aside>
         <div class="mini-grid" id="miniGrid"></div>
@@ -353,11 +353,11 @@
   </div>
 
   <!-- MODAL -->
-  <div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
     <div class="modal">
       <div class="toolbar" style="margin-bottom:10px;">
         <strong id="modalTitle">Tambah Agenda</strong>
-        <button class="btn btn-sm" onclick="closeModal()">✕</button>
+        <button class="btn btn-sm" type="button" onclick="closeModal()">✕</button>
       </div>
       <form id="agendaForm" onsubmit="saveAgenda(event)">
         <input type="hidden" id="editRowIndex" />
@@ -499,6 +499,8 @@
     let curMonth = today.getMonth();
     let curYear = today.getFullYear();
     let popTargetId = null, popMonth = today.getMonth(), popYear = today.getFullYear();
+    let lastUpdatedIso = "";
+    let toastTimer = null;
 
     const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     const normCat = (c) => (c || "").toString().trim().toUpperCase().replace(/\s+/g, " ");
@@ -645,7 +647,7 @@
     }
 
     function updateDateButtons() {
-      const dIso = document.getElementById("dailyDate").value;
+      const dIso = document.getElementById("dailyDate").value || toIso(today);
       document.getElementById("dailyDateBtn").textContent = `${fmtShort(dIso)} ${dIso.slice(0,4)}`;
       const sIso = document.getElementById("fDateStart").value;
       document.getElementById("fDateStartBtn").textContent = sIso ? `${fmtShort(sIso)} ${sIso.slice(0,4)}` : "Pilih tanggal";
@@ -655,10 +657,10 @@
 
     function openDatePopover(targetId, btnEl) {
       popTargetId = targetId;
-      const cur = document.getElementById(targetId).value || toIso(today);
+      const cur = document.getElementById(targetId).value || lastUpdatedIso || toIso(today);
       const [y, m] = cur.split("-").map(Number);
-      popYear = y || today.getFullYear();
-      popMonth = (m || today.getMonth()+1) - 1;
+      popYear = y || curYear;
+      popMonth = (m || (curMonth + 1)) - 1;
       renderPopover();
       const pop = document.getElementById("datePopover");
       const r = btnEl.getBoundingClientRect();
@@ -701,7 +703,12 @@
       }
       document.getElementById("popGrid").innerHTML = html;
     }
-    function pickPopDate(iso) { document.getElementById(popTargetId).value = iso; updateDateButtons(); closePopover(); if (popTargetId === "dailyDate") syncDailyFromInput(); }
+    function pickPopDate(iso) {
+      document.getElementById(popTargetId).value = iso;
+      updateDateButtons();
+      closePopover();
+      if (popTargetId === "dailyDate") syncDailyFromInput();
+    }
     function clearPopDate() { if (popTargetId === "dailyDate") return; document.getElementById(popTargetId).value = ""; updateDateButtons(); closePopover(); }
     function setPopToday() { pickPopDate(toIso(today)); }
     function closePopover() { document.getElementById("datePopover").classList.remove("open"); }
@@ -717,10 +724,26 @@
       return Math.ceil((((date - new Date(Date.UTC(date.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7);
     }
 
-    function toast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3000); }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function getActiveTabName() {
+      const activeBtn = document.querySelector(".tab.active");
+      if (!activeBtn) return "daily";
+      const txt = activeBtn.textContent.trim().toLowerCase();
+      if (txt.includes("monthly")) return "monthly";
+      if (txt.includes("annual")) return "annual";
+      return "daily";
+    }
+
     function switchTab(name, btn) {
       document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
+      if (btn) btn.classList.add("active");
       ["daily","monthly","annual"].forEach(t => document.getElementById("tab-"+t).classList.toggle("hidden", t !== name));
       if (name === "daily") renderDaily();
       if (name === "monthly") renderMonthly();
@@ -728,12 +751,13 @@
     }
 
     function openModal(ev = null) {
+      closePopover();
       document.getElementById("editRowIndex").value = ev ? (ev.rowIndex || "") : "";
       document.getElementById("modalTitle").textContent = ev ? `Edit Agenda (Baris ${ev.rowIndex || ""})` : "Tambah Agenda";
       const catVal = normCat(ev?.category) || "DAILY ACTIVITY";
       document.getElementById("fCategory").value = CATEGORIES.some(x => x.key === catVal) ? catVal : "DAILY ACTIVITY";
       document.getElementById("fEventName").value = ev?.eventName || "";
-      document.getElementById("fDateStart").value = normalizeDate(ev?.dateStart) || document.getElementById("dailyDate").value;
+      document.getElementById("fDateStart").value = normalizeDate(ev?.dateStart) || lastUpdatedIso || document.getElementById("dailyDate").value || toIso(today);
       document.getElementById("fDateEnd").value = normalizeDate(ev?.dateEnd) || "";
       setManualClock("stClock", "stAmpm", ev?.startTime || "");
       setManualClock("etClock", "etAmpm", ev?.endTime || "");
@@ -744,8 +768,15 @@
       updateDateButtons();
       document.getElementById("modalBackdrop").classList.add("open");
     }
-    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+    function closeModal() { closePopover(); document.getElementById("modalBackdrop").classList.remove("open"); }
     function editByIndex(idx) { if (events[idx]) openModal(events[idx]); }
+
+    function renderActiveTabOnly() {
+      const tab = getActiveTabName();
+      if (tab === "daily") renderDaily();
+      else if (tab === "monthly") renderMonthly();
+      else renderAnnual();
+    }
 
     async function loadData() {
       document.getElementById("statusText").textContent = "Memuat data...";
@@ -755,14 +786,16 @@
         if (json.status === "ok") {
           events = (json.data || []).map(ev => ({ ...ev, dateStart: normalizeDate(ev.dateStart), dateEnd: normalizeDate(ev.dateEnd) }));
           document.getElementById("statusText").textContent = `Terhubung • ${events.length} agenda`;
-          renderDaily(); renderMonthly(); renderAnnual();
+          renderActiveTabOnly();
         }
       } catch (e) { document.getElementById("statusText").textContent = "Gagal sync: " + e.message; }
     }
 
     async function saveAgenda(e) {
       e.preventDefault();
-      const btn = document.getElementById("saveBtn"); btn.disabled = true; btn.textContent = "Menyimpan...";
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
       const splitList = (v) => v.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
       const editRow = document.getElementById("editRowIndex").value;
       const payload = {
@@ -782,6 +815,19 @@
       try {
         const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
         const json = await res.json();
+        const savedIso = normalizeDate(payload.dateStart || payload.dateEnd);
+        if (savedIso) {
+          lastUpdatedIso = savedIso;
+          const [sy, sm] = savedIso.split("-").map(Number);
+          if (sy && sm) {
+            curYear = sy;
+            curMonth = sm - 1;
+            popYear = sy;
+            popMonth = sm - 1;
+          }
+          document.getElementById("dailyDate").value = savedIso;
+          updateDateButtons();
+        }
         toast(json.message || "Tersimpan!");
         closeModal();
         await loadData();
@@ -801,7 +847,7 @@
     }
 
     function renderDaily() {
-      const selectedIso = document.getElementById("dailyDate").value;
+      const selectedIso = document.getElementById("dailyDate").value || toIso(today);
       const filter = document.getElementById("dailyFilter").value;
       const dObj = new Date(selectedIso + "T00:00:00");
       const m = isNaN(dObj.getTime()) ? curMonth : dObj.getMonth();
@@ -890,6 +936,8 @@
     function changeYear(d) { curYear += d; renderAnnual(); }
     function renderAnnual() {
       const filter = document.getElementById("annualFilter").value;
+      const annualListEl = document.getElementById("annualEventList");
+      const prevScrollTop = annualListEl ? annualListEl.scrollTop : 0;
       document.getElementById("annualYearLabel").textContent = curYear;
       const yearOccs = [];
       events.forEach(ev => {
@@ -898,7 +946,7 @@
       });
       yearOccs.sort((a,b) => a.occ.dateStart.localeCompare(b.occ.dateStart));
 
-      document.getElementById("annualEventList").innerHTML = yearOccs.length
+      annualListEl.innerHTML = yearOccs.length
         ? yearOccs.map(({ occ }) => `<div class="annual-row" onclick="gotoDaily('${occ.dateStart}')"><span>${fmtShort(occ.dateStart)}</span><span title="${occ.textTitle}">${occ.htmlTitle}</span></div>`).join("")
         : `<div style="opacity:0.9;text-align:center;padding:12px;">Belum ada agenda.</div>`;
 
@@ -918,6 +966,7 @@
         miniHtml += `<div class="mini-month"><div class="mini-doodle">${MONTH_DOODLES[m]}</div><div class="mini-title">${MONTHS_EN_SHORT[m]}</div><div class="mini-dow">${MINI_DOW.map(x=>`<span>${x}</span>`).join("")}</div><div class="mini-days">${cells}</div></div>`;
       }
       document.getElementById("miniGrid").innerHTML = miniHtml;
+      requestAnimationFrame(() => { annualListEl.scrollTop = prevScrollTop; });
     }
 
     function gotoDaily(iso) { document.getElementById("dailyDate").value = iso; syncDailyFromInput(); switchTab("daily", document.querySelectorAll(".tab")[0]); }
